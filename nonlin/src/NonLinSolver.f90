@@ -20,9 +20,9 @@
       use TurbulenceMod
       use ViscoelMod
       use MPI
-      
 
-      implicit none 
+
+      implicit none
 !----------------------------------------------------------------------!
 !                 VARIABLES, CONSTANTES ET STRUCTURES                  !
 !----------------------------------------------------------------------!
@@ -39,20 +39,20 @@
 
 !======================================================================!
 ! STRUCTURES DE DONNEES                                                !
-!======================================================================!   
+!======================================================================!
       type :: NLSData
-      private   
-! NOYAUX (TRONC COMMUN)      
+      private
+! NOYAUX (TRONC COMMUN)
       type(ElementData), pointer                :: ED          => NULL()
       type(MeshData), pointer                   :: MD          => NULL()
       type(QuadratureData), pointer             :: QD          => NULL()
       type(PhysicsData), pointer                :: PD          => NULL()
       type(TurbulenceData), pointer             :: TD          => NULL()
       type(ViscoelData), pointer                :: VD          => NULL()
-      type(TimeSchemeData), pointer             :: TSD         => NULL()   
+      type(TimeSchemeData), pointer             :: TSD         => NULL()
       type(MultiPhysicsData), pointer           :: MP          => NULL()
-   
-! REDEMARRAGE 
+
+! REDEMARRAGE
       logical                                   :: RESTART      =.false.
 
 ! DONNEES DU PROBLEME
@@ -63,13 +63,13 @@
       logical                                   :: unsteady     =.false.
       integer                                   :: timeStep     = 0
       integer                                   :: maxTimeStep  = 0
-      
+
 ! DONNEES DU SOLVER
 ! INTERRUPTEURS
       logical                                   :: buildMat  =.false.
       logical                                   :: diff      =.false.
-      
-! DONNEES POUR LA RESOLUTION 
+
+! DONNEES POUR LA RESOLUTION
 ! LINEAIRE
       logical                                   :: krylov    =.false.
       logical                                   :: pkrylov   =.false.
@@ -87,13 +87,13 @@
       integer                                   :: maxPicard = 0
       integer                                   :: maxNewton = 0
       double precision                          :: SolTol    = 0.0d0
-      double precision                          :: resTol    = 0.0d0    
-      
+      double precision                          :: resTol    = 0.0d0
+
 ! SYSTEME GLOBAL
       integer                                   :: nbUnknown   = 0
       type(Matrix)                              :: AMat
       type(Matrix)                              :: PMat
-      
+
       integer                                   :: nbDOF       = 0
       double precision                          :: SOLCj       = 1.0d0
       type(DoublePointer),dimension(:),pointer  :: SOL         => NULL()
@@ -103,7 +103,7 @@
       double precision, dimension(:), pointer   :: RHS         => NULL()
 
 ! REORDONNEMENT DES INDICES
-      logical                                   :: reordering   =.false. 
+      logical                                   :: reordering   =.false.
       integer, dimension(:), pointer            :: PERM        => NULL()
       character(len=8)                          :: ALGO         = ''
 
@@ -113,40 +113,40 @@
       double precision                          :: DGResNRMP    = 0.0d0
       double precision                          :: DGdSNRMP     = 0.0d0
       double precision                          :: DGdSNRMINF   = 0.0d0
-      double precision                          :: DGSOLNRMP    = 0.0d0 
+      double precision                          :: DGSOLNRMP    = 0.0d0
       double precision                          :: DGSOLTol     = 0.0d0
-      double precision                          :: DGresTol     = 0.0d0 
+      double precision                          :: DGresTol     = 0.0d0
       integer                                   :: DGMaxIter    = 0
-      integer                                   :: nbElement    = 0 
-      integer, dimension(2)                     :: DGindElCheck 
+      integer                                   :: nbElement    = 0
+      integer, dimension(2)                     :: DGindElCheck
       logical, dimension(:), pointer            :: DGElCheck   => NULL()
       integer, dimension(:), pointer            :: DGelRenum   => NULL()
       double precision, dimension(:), pointer   :: DGShareDDL  => NULL()
-      
-! COMMUNICATION 
-      integer                                   :: NB_SHARE    = 0 
+
+! COMMUNICATION
+      integer                                   :: NB_SHARE    = 0
       integer, dimension(:), pointer            :: WEIGHT      => NULL()
       integer, dimension(:), pointer            :: SHARE_PART  => NULL()
-      
+
       integer, dimension(:), pointer            :: EXPAND      => NULL()
       integer, dimension(:), pointer            :: RESTRICT    => NULL()
-      
+
 !       integer                                   :: DBUF_LEN    =  0
       double precision, dimension(:), pointer   :: DSEND_BUF   => NULL()
       double precision, dimension(:), pointer   :: DRECV_BUF   => NULL()
-      
-      integer                                   :: GLBNBDOF    =  0 
+
+      integer                                   :: GLBNBDOF    =  0
 
 
 ! GESTION DE L'INITIALISATION
       logical                                   :: INITIALIZED = .false.
-      
-! TEST 
+
+! TEST
       logical                                   :: WithRestart  =.false.
       logical                                   :: WRMS         =.false.
       double precision                          :: dtRtol       = 1.0d-3
       double precision                          :: dtAtol       = 1.0d-3
-      
+
       end type NLSData
 
 !======================================================================!
@@ -163,7 +163,7 @@
       private                                   :: NLSWriteSolution
 
       contains
-      
+
 !----------------------------------------------------------------------!
 !                          IMPLEMENTATION                              !
 !----------------------------------------------------------------------!
@@ -171,13 +171,13 @@
 
 !======================================================================!
 !                                                                      !
-!======================================================================!     
+!======================================================================!
       subroutine NLSInitialize(NLS, err)
-      implicit none 
+      implicit none
 ! ARGUMENTS
       type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err
-      
+
 ! ARGUMENTS
       logical                                      :: Stokes
       character(len=8)                             :: FDElType
@@ -195,27 +195,27 @@
       logical                                      :: FDExtForce
 
       logical                                      :: FDVESUPG
-      logical                                      :: FDVEDG 
-      logical                                      :: isDVESS 
+      logical                                      :: FDVEDG
+      logical                                      :: isDVESS
       double precision                             :: DVESSParam
       character(len=8)                             :: VEElType
-      character(len=16)                            :: ProjType 
-      logical                                      :: StabLC 
+      character(len=16)                            :: ProjType
+      logical                                      :: StabLC
       character(len=16)                            :: ProjTypeLC
       double precision                             :: StabLCParam
       logical                                      :: isConfLog
-      
+
       logical                                      :: Heat
       character(len=8)                             :: HTElType
       logical                                      :: HTConvection
       logical                                      :: HTViscDiss
       logical                                      :: HTJoule
       logical                                      :: HTExtForce
-      
+
       logical                                      :: Transport
       character(len=8)                             :: TRElType
       logical                                      :: TRExtForce
-      logical                                      :: TRMasse 
+      logical                                      :: TRMasse
       logical                                      :: TRSUPG
       logical                                      :: TRDG
       logical                                      :: TRDGSL
@@ -224,36 +224,36 @@
       double precision                             :: TRFDIFFTOL
       character(len=8)                             :: TRrecovery
       integer                                      :: TRnbFluid
-      
+
       logical                                      :: Maxwell
       character(len=8)                             :: EMElType
-      logical                                      :: EMOhm 
+      logical                                      :: EMOhm
       logical                                      :: EMExtForce
       logical                                      :: EMMixed
       logical                                      :: EMRegul
       double precision                             :: EMeps
-      logical                                      :: EMDG 
-      character(len=8)                             :: EMDGElType 
+      logical                                      :: EMDG
+      character(len=8)                             :: EMDGElType
 
-      logical                                      :: Darcy 
-      character(len=8)                             :: PMElType 
+      logical                                      :: Darcy
+      character(len=8)                             :: PMElType
       logical                                      :: PMExtForce
-      
+
       logical                                      :: Turbulence
       character(len=16)                            :: TurbViscModel
-      double precision                             :: TurbViscCS 
-      double precision                             :: TurbViscDelta 
-      
+      double precision                             :: TurbViscCS
+      double precision                             :: TurbViscDelta
+
       logical                                      :: Unsteady
       character(len=4)                             :: TimeScheme
       integer                                      :: maxTimeStep
       integer                                      :: order
       logical                                      :: adapt
-      double precision                             :: dtMax      
+      double precision                             :: dtMax
       double precision                             :: dtMin
       double precision                             :: dtRtol
       double precision                             :: dtAtol
-      
+
       character(len=16)                            :: solver
       logical                                      :: krylov
       logical                                      :: pkrylov
@@ -265,96 +265,96 @@
       integer                                      :: Maxfil
       double precision                             :: maxTol
       double precision                             :: atol
-                 
+
       integer                                      :: maxPicard
       integer                                      :: maxNewton
       double precision                             :: SolTol
       double precision                             :: resTol
-     
+
       double precision                             :: DGSolTol
-      double precision                             :: DGresTol 
+      double precision                             :: DGresTol
       integer                                      :: DGmaxIter
-      
+
       integer                                      :: PrecDeg
       double precision, dimension(45)              :: Adim
       logical, dimension(25)                       :: OptVar
-      
+
       integer                                      :: nbElTag
       double precision                             :: ddum
-      integer                                      :: idum 
-      logical                                      :: ldum 
+      integer                                      :: idum
+      logical                                      :: ldum
       integer                                      :: i
       integer                                      :: ProjDim
       integer                                      :: rank
-  
+
 ! GESTION DES ERREURS
       character(len=CST_BUFFLEN)                :: from    = ''
       character(len=CST_BUFFLEN)                :: message = ''
 
       from = 'NLSInitialize'
-      
+
 ! ACQUISITION DU RANG DU PROCESSUS
       call MPI_Comm_Rank(MPI_COMM_WORLD,rank,err)
 
-! VERIFICATION 
+! VERIFICATION
       if(NLS%INITIALIZED)then
          err = FAILURE()
          message = 'module deja initialise'
          call WriteErrMessage(err, from, message)
          return
       endif
-      
+
       if(rank==0)then
          write(IOS_STDOUT,*)
          write(IOS_STDOUT,*)
          write(IOS_STDOUT,*)
          write(IOS_STDOUT,'(a)')
      &   ' ___________________________________________________________ '
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|                                                           |'
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|                INITIALISATION DU SOLVEUR                  |'
          write(IOS_STDOUT,'(a)')
      &   '|___________________________________________________________|'
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|                                                           |'
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   "| Lecture du fichier data                                   |"
       endif
-     
+
 ! ACQUISITION DES DONNEES DU PROBLEME A RESOUDRE
       call ReadDataFile
      &  (
-     &  Stokes, FDElType, FDConvection, FDViscoel, FDViscoelModel, 
-     &  FDViscoelForm, FDGravity, FDBoussinesq, FDBoussRefTemp, 
-     &  FDCentrifugal, FDCoriolis, 
+     &  Stokes, FDElType, FDConvection, FDViscoel, FDViscoelModel,
+     &  FDViscoelForm, FDGravity, FDBoussinesq, FDBoussRefTemp,
+     &  FDCentrifugal, FDCoriolis,
      &  FDCapForce, FDLorentz, FDExtForce,
-     &  FDVESUPG, FDVEDG, isDVESS, DVESSParam, VEElType,  
+     &  FDVESUPG, FDVEDG, isDVESS, DVESSParam, VEElType,
      &  StabLC, StabLCParam, Heat, HTElType, HTConvection,
-     &  HTViscDiss, HTJoule, HTExtForce, Transport, TRElType, 
-     &  TRExtForce, TRMasse, TRSUPG, TRDG, TRDGSL, TRDGSLType, TReps, 
-     &  TRFDIFFTOL, TRrecovery, TRnbFluid, Maxwell, EMElType, EMOhm,  
-     &  EMExtForce, EMMixed, EMRegul, EMeps, EMDG, EMDGElType, Darcy, 
-     &  PMElType, PMExtForce, Turbulence, TurbViscModel, 
-     &  TurbViscCS, TurbViscDelta, Unsteady, TimeScheme, maxTimeStep, 
-     &  order, adapt, dtMax, dtMin, dtRtol, dtAtol, solver, krylov, 
-     &  pkrylov, LPrecond, LPType, RPrecond, RPType, reordering, Maxfil, 
-     &  maxtol, atol, MaxPicard, MaxNewton, SolTol, ResTol, DGSolTol, 
+     &  HTViscDiss, HTJoule, HTExtForce, Transport, TRElType,
+     &  TRExtForce, TRMasse, TRSUPG, TRDG, TRDGSL, TRDGSLType, TReps,
+     &  TRFDIFFTOL, TRrecovery, TRnbFluid, Maxwell, EMElType, EMOhm,
+     &  EMExtForce, EMMixed, EMRegul, EMeps, EMDG, EMDGElType, Darcy,
+     &  PMElType, PMExtForce, Turbulence, TurbViscModel,
+     &  TurbViscCS, TurbViscDelta, Unsteady, TimeScheme, maxTimeStep,
+     &  order, adapt, dtMax, dtMin, dtRtol, dtAtol, solver, krylov,
+     &  pkrylov, LPrecond, LPType, RPrecond, RPType, reordering, Maxfil,
+     &  maxtol, atol, MaxPicard, MaxNewton, SolTol, ResTol, DGSolTol,
      &  DGResTol, DGmaxIter, PrecDeg, Adim, OptVar, err
      &  )
 ! ALLOCATION ET INITIALISATION DES MODULES
       if(rank==0)then
-       write(IOS_STDOUT,'(a)') 
+       write(IOS_STDOUT,'(a)')
      &   "| Initialisation des modules internes                       |"
       endif
-           
+
 ! ACQUISITION DE DONNEES PROVENANT DE DIFFERENTS MODULES
 ! MODULE DE QUADRATURE
       if(rank==0)then
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   "|    - Integration en espace                                |"
       endif
-     
+
       allocate(NLS%QD, stat=err)
       if(err /= 0)then
          err = MEMORY_ERR()
@@ -362,16 +362,16 @@
          call WriteErrMessage(err, from, message)
          return
       endif
-      
+
       call QuadratureInitialize(NLS%QD, precdeg, err)
-      if(err /= 0) stop 
-      
-! MODULE ELEMENT 
+      if(err /= 0) stop
+
+! MODULE ELEMENT
       if(rank==0)then
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   "|    - Element de reference                                 |"
       endif
-      allocate(NLS%ED, stat=err)      
+      allocate(NLS%ED, stat=err)
       if(err /= 0)then
          err = MEMORY_ERR()
          message = 'memoire insuffisante'
@@ -384,19 +384,19 @@
 
       call ElementInitialize
      &  (
-     &  NLS%ED, Stokes, FDElType, FDViscoel, FDVEDG, VEElType, 
-     &  isConfLog, Heat, HTElType, Transport, TRDG, TRnbFluid, 
-     &  TRElType, Maxwell, EMElType, EMMixed, EMDG, EMDGElType, 
+     &  NLS%ED, Stokes, FDElType, FDViscoel, FDVEDG, VEElType,
+     &  isConfLog, Heat, HTElType, Transport, TRDG, TRnbFluid,
+     &  TRElType, Maxwell, EMElType, EMMixed, EMDG, EMDGElType,
      &  Darcy, PMElType, err
      &  )
       if(err /= 0) stop
-      
+
 ! MODULE DE MAILLAGE
       if(rank==0)then
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   "|    - Maillage                                             |"
       endif
-     
+
       allocate(NLS%MD, stat=err)
       if(err /= 0)then
          err = MEMORY_ERR()
@@ -406,19 +406,19 @@
       endif
 
       NLS%DG = .false.
-      if(FDViscoel .or. Transport .or. Maxwell)then 
+      if(FDViscoel .or. Transport .or. Maxwell)then
         if(TRDG .or. FDVEDG .or. EMDG) NLS%DG = .true.
-      endif 
+      endif
 
       call meshInitialize(NLS%MD, NLS%ED, NLS%QD, NLS%DG, err)
       if(err /= 0) stop
-      
+
 ! MODULE DE LA PHYSIQUE
       if(rank==0)then
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   "|    - Proprietes physiques                                 |"
       endif
-     
+
       allocate(NLS%PD, stat=err)
       if(err /= 0)then
          err = MEMORY_ERR()
@@ -426,17 +426,17 @@
          call WriteErrMessage(err, from, message)
          return
       endif
-     
+
       nbElTag = getMeshNbElTag(NLS%MD,err)
       call PhysicsInitialize(NLS%PD, TRnbFluid, nbElTag, err)
-      if(err /= 0) stop        
+      if(err /= 0) stop
 
 ! MODULE DE TURBULENCE
       if(rank==0)then
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   "|    - Turbulence                                           |"
       endif
-     
+
       allocate(NLS%TD, stat=err)
       if(err /= 0)then
          err = MEMORY_ERR()
@@ -444,16 +444,16 @@
          call WriteErrMessage(err, from, message)
          return
       endif
-      
+
       call TurbulenceInitialize(NLS%TD, err)
       if(err /= 0) stop
-      
+
 ! MODULE DE VISCOELASTICITE
       if(rank==0)then
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   "|    - Viscoelasticite                                      |"
       endif
-     
+
       allocate(NLS%VD, stat=err)
       if(err /= 0)then
          err = MEMORY_ERR()
@@ -461,16 +461,16 @@
          call WriteErrMessage(err, from, message)
          return
       endif
-      
+
       call ViscoelInitialize(NLS%VD, TRnbFluid, nbElTag, err)
       if(err /= 0) stop
-      
+
 ! MODULE D'INTEGRATION EN TEMPS
       if(rank==0)then
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   "|    - Integration en temps                                 |"
       endif
-     
+
       allocate(NLS%TSD, stat=err)
       if(err /= 0)then
          err = MEMORY_ERR()
@@ -478,25 +478,25 @@
          call WriteErrMessage(err, from, message)
          return
       endif
-      
-      idum = getMeshNbDOF(NLS%MD, err) 
+
+      idum = getMeshNbDOF(NLS%MD, err)
       ddum = 1.0d-8/dtMax
       if(dtMin > 0.0d0) ddum = dtMin/dtMax
-      
+
       call TimeSchemeInitialize
      &   (
-     &   NLS%TSD, TimeScheme, order, adapt, adapt, dtMax, ddum, dtRtol, 
+     &   NLS%TSD, TimeScheme, order, adapt, adapt, dtMax, ddum, dtRtol,
      &   dtAtol, idum, err
-     &   )          
-      if(err /= 0) stop        
-      
-      
+     &   )
+      if(err /= 0) stop
+
+
 ! MODULE MULTI-PHYSIQUE
       if(rank==0)then
-         write(IOS_STDOUT,'(a)') 
-     &   "|    - Multi-physiques                                      |" 
+         write(IOS_STDOUT,'(a)')
+     &   "|    - Multi-physiques                                      |"
       endif
-      
+
       allocate(NLS%MP, stat=err)
       if(err /= 0)then
          err = MEMORY_ERR()
@@ -507,32 +507,32 @@
 
       call MultiPhysicsInitialize
      &  (
-     &  NLS%MP, NLS%ED, NLS%MD, NLS%PD, NLS%TD, NLS%VD, NLS%QD, NLS%TSD,  
-     & 
-     &  Stokes, 
-     &  FDConvection, FDViscoel, FDGravity, FDCentrifugal, FDCoriolis, 
-     &  FDCapForce, FDLorentz, FDExtForce, FDBoussinesq, FDBoussRefTemp,  
-     &  FDVESUPG, FDVEDG, isDVESS, DVESSParam, FDViscoelModel,   
-     &  isConfLog, StabLC, StabLCParam,
-     &  
-     &  Heat, 
-     &  HTConvection, HTViscDiss, HTJoule, HTExtForce, 
-     &  
-     &  Transport,
-     &  TRExtForce, TRMasse, TRSUPG, TRDG, TRDGSL, TRDGSLType, TReps,  
-     &  TRFDIFFTOL, TRrecovery, TRnbFluid,
-     &  
-     &  Maxwell, 
-     &  EMOhm, EMExtForce, EMMixed, EMRegul, EMeps, EMDG, 
+     &  NLS%MP, NLS%ED, NLS%MD, NLS%PD, NLS%TD, NLS%VD, NLS%QD, NLS%TSD,
      &
-     &  Darcy, PMExtForce, 
-     &  
-     &  Unsteady, Turbulence, TurbViscModel, TurbViscCS, TurbViscDelta, 
+     &  Stokes,
+     &  FDConvection, FDViscoel, FDGravity, FDCentrifugal, FDCoriolis,
+     &  FDCapForce, FDLorentz, FDExtForce, FDBoussinesq, FDBoussRefTemp,
+     &  FDVESUPG, FDVEDG, isDVESS, DVESSParam, FDViscoelModel,
+     &  isConfLog, StabLC, StabLCParam,
+     &
+     &  Heat,
+     &  HTConvection, HTViscDiss, HTJoule, HTExtForce,
+     &
+     &  Transport,
+     &  TRExtForce, TRMasse, TRSUPG, TRDG, TRDGSL, TRDGSLType, TReps,
+     &  TRFDIFFTOL, TRrecovery, TRnbFluid,
+     &
+     &  Maxwell,
+     &  EMOhm, EMExtForce, EMMixed, EMRegul, EMeps, EMDG,
+     &
+     &  Darcy, PMExtForce,
+     &
+     &  Unsteady, Turbulence, TurbViscModel, TurbViscCS, TurbViscDelta,
      &  Adim, OptVar, PrecDeg, ProjDim, err
      &  )
       if(err /= 0) stop
 
-! COPIE DES DONNES 
+! COPIE DES DONNES
       NLS%unsteady       = unsteady
       NLS%solver         = solver
       NLS%krylov         = krylov
@@ -552,20 +552,20 @@
       NLS%EndTime        = maxTimeStep*dtMax
       NLS%maxTimeStep    = maxTimeStep + 1
       NLS%ProjDim        = 0
-      NLS%time           = 0.0d0  
+      NLS%time           = 0.0d0
       NLS%dtRtol         = dtRtol
       NLS%dtAtol         = dtAtol
       NLS%DGSOLTol       = DGSolTol
-      NLS%DGResTol       = DGResTol 
+      NLS%DGResTol       = DGResTol
       NLS%DGMaxIter      = DGMaxIter
       NLS%Galerkin       = .false.
-      NLS%DGResNRMP      = 0.0d0       
+      NLS%DGResNRMP      = 0.0d0
       NLS%DGdSNRMP       = 0.0d0
       NLS%DGdSNRMINF     = 0.0d0
       ldum = (Maxwell .and. .not. EMDG)
-      if(Stokes .or. Heat .or. TRSUPG .or. Darcy .or. ldum ) 
+      if(Stokes .or. Heat .or. TRSUPG .or. Darcy .or. ldum )
      &                   NLS%Galerkin = .true.
-      if(.not. NLS%Galerkin)then          
+      if(.not. NLS%Galerkin)then
          NLS%SolTol = NLS%DGSOLTol
          NLS%resTol = NLS%DGResTol
       endif
@@ -575,13 +575,13 @@
       if(err==0) allocate(NLS%DGElRenum(NLS%nbElement), stat=err)
       if(err==0) allocate(NLS%DGShareDDL(idum), stat=err)
 
-! CORRECTIONS 
-      NLS%WRMS = adapt .and. unsteady 
+! CORRECTIONS
+      NLS%WRMS = adapt .and. unsteady
       NLS%WithRestart = NLS%WRMS
       if(adapt .and. unsteady) NLS%maxTimeStep = 1000000000
       if(NLS%pkrylov)          NLS%ProjDim     = ProjDim
 
-! ALLOCATION DES COMPOSANTES DU SYSTEME LINEAIRE GLOBAL    
+! ALLOCATION DES COMPOSANTES DU SYSTEME LINEAIRE GLOBAL
       NLS%nbDOF     = getMeshNbDOF(NLS%MD, err)
       NLS%nbUnknown = getMeshVarNbUnknown(NLS%MD,'', err)
 
@@ -590,9 +590,9 @@
       if(err==0) allocate(NLS%SOL(MAXNBSOL),stat=err)
       do i = 1, MAXNBSOL
          if(err == 0) allocate(NLS%SOL(i)%DP(NLS%nbDOF), stat=err)
-      enddo 
+      enddo
       if(err == 0) allocate(NLS%dSOLdt(NLS%nbDOF), stat=err)
-      if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)   
+      if(err == 0) allocate(NLS%dSOL(NLS%nbDOF), stat=err)
       if(err == 0) allocate(NLS%RHS(NLS%nbUnknown), stat=err)
       if(err == 0) allocate(NLS%PERM(NLS%nbUnknown), stat=err)
 
@@ -602,61 +602,61 @@
          call WriteErrMessage(err, from, message)
          return
       endif
-      
-! REDUCTION DE LA LARGEUR DE BANDE 
-      do i = 1, NLS%nbUnknown 
+
+! REDUCTION DE LA LARGEUR DE BANDE
+      do i = 1, NLS%nbUnknown
          NLS%PERM(i)  = i
-      enddo  
-      NLS%INITIALIZED  =.true.  
-      
+      enddo
+      NLS%INITIALIZED  =.true.
+
 ! ECRITUDE DE LA PARTIE STATIQUE DE LA SORTIE GENERIQUE DE DARYL
       call WriteSolutionData(NLS%MD,'./sol/iter',err)
-      if(rank==0)then      
-         write(IOS_STDOUT,'(a)') 
-     &   '|    - Ecriture du fichier Daryl.log                        |'    
+      if(rank==0)then
+         write(IOS_STDOUT,'(a)')
+     &   '|    - Ecriture du fichier Daryl.log                        |'
 ! ECRIRE LES DONNEES ET LES STATS DANS LE FICHIER DARYL.LOG
          call WriteDataLog
      &  (
-     &  NLS%MD, Stokes, FDElType, FDConvection, FDViscoel, 
-     &  FDViscoelModel, FDViscoelForm, FDGravity, FDBoussinesq, 
-     &  FDBoussRefTemp, FDCentrifugal,  
-     &  FDCoriolis, FDCapForce, FDLorentz, FDExtForce, Heat, HTElType, 
-     &  HTConvection, HTViscDiss, HTJoule, HTExtForce, Transport, 
-     &  TRElType, TRExtForce, TRMasse, TRSUPG, TRDG, TRDGSL, TRDGSLType, 
-     &  TReps, TRFDIFFTOL, TRrecovery, TRnbFluid, Maxwell, EMElType, 
+     &  NLS%MD, Stokes, FDElType, FDConvection, FDViscoel,
+     &  FDViscoelModel, FDViscoelForm, FDGravity, FDBoussinesq,
+     &  FDBoussRefTemp, FDCentrifugal,
+     &  FDCoriolis, FDCapForce, FDLorentz, FDExtForce, Heat, HTElType,
+     &  HTConvection, HTViscDiss, HTJoule, HTExtForce, Transport,
+     &  TRElType, TRExtForce, TRMasse, TRSUPG, TRDG, TRDGSL, TRDGSLType,
+     &  TReps, TRFDIFFTOL, TRrecovery, TRnbFluid, Maxwell, EMElType,
      &  EMOhm, EMExtForce, EMMixed, EMRegul, EMeps, Darcy, PMElType,
-     &  PMExtForce, Turbulence, TurbViscModel, Unsteady, TimeScheme, 
-     &  maxTimeStep, order, adapt, dtMax, dtMin, dtRtol, dtAtol, solver, 
-     &  krylov, pkrylov, LPrecond, LPType, RPrecond, RPType, reordering, 
+     &  PMExtForce, Turbulence, TurbViscModel, Unsteady, TimeScheme,
+     &  maxTimeStep, order, adapt, dtMax, dtMin, dtRtol, dtAtol, solver,
+     &  krylov, pkrylov, LPrecond, LPType, RPrecond, RPType, reordering,
      &  Maxfil, maxtol, atol, MaxPicard, MaxNewton, SolTol, ResTol,
      &  DGSolTol, DGResTol, DGmaxIter, PrecDeg, Adim, OptVar, err
      &  )
-     
-         write(IOS_STDOUT,'(a)') 
+
+         write(IOS_STDOUT,'(a)')
      &   '|                                                           |'
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|___________________________________________________________|'
       endif
-      
-! DONNEES ET BUFFER DE COMMUNICATION 
+
+! DONNEES ET BUFFER DE COMMUNICATION
       call getMeshCommTbl
      &   (
      &   NLS%MD, NLS%WEIGHT, NLS%SHARE_PART, NLS%NB_SHARE, err
      &   )
-     
+
       call getMeshExpand(NLS%MD,NLS%EXPAND,err)
       call getMeshRestrict(NLS%MD,NLS%RESTRICT,err)
-      
+
 ! ON EN ALLOUE PLUS QUE NECESSAIRE, MAIS CA SIMPLIFIE LA GESTION.
       if(NLS%DG)then
         idum = getMeshNbDdlDGShare(NLS%MD, err)
         NLS%NB_SHARE = max(NLS%NB_SHARE,idum)
-      endif 
+      endif
 
       allocate(NLS%DSEND_BUF(NLS%NB_SHARE), stat=err)
       if(err==0) allocate(NLS%DRECV_BUF(NLS%NB_SHARE),stat=err)
-     
-      NLS%GLBNBDOF = getMeshGlbNbDOF(NLS%MD, err)      
+
+      NLS%GLBNBDOF = getMeshGlbNbDOF(NLS%MD, err)
 
       err = OK()
       return
@@ -665,12 +665,12 @@
 !                                                                      !
 !======================================================================!
       logical function isNLSInitialized(NLS)
-      implicit none 
+      implicit none
 ! ARGUMENT
       type(NLSData), intent(in)                 :: NLS
-      
+
       isNLSInitialized = NLS%INITIALIZED
-      return 
+      return
       end function isNLSInitialized
 !======================================================================!
 !                                                                      !
@@ -678,17 +678,17 @@
       subroutine NLSFinalize(NLS, err)
 ! ARGUMENTS
       type(NLSData), intent(inout)              :: NLS
-      integer, intent(out)                      :: err 
-      
-! VARIABLES 
-      integer                                   :: i 
+      integer, intent(out)                      :: err
+
+! VARIABLES
+      integer                                   :: i
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-      
-! INITIALISATION 
+
+! INITIALISATION
       from    = 'NLSFinalize'
       message = ''
-      
+
 ! APPEL DES DESTRUCTEURS DES MODULES
       call MultiPhysicsFinalize(NLS%MP,err)
       call TimeSchemeFinalize(NLS%TSD,err)
@@ -712,7 +712,7 @@
       if(associated(NLS%dSOL))      deallocate(NLS%dSOL)
       if(associated(NLS%RHS))       deallocate(NLS%RHS)
       if(associated(NLS%PERM))      deallocate(NLS%PERM)
-      
+
       nullify(NLS%QD)
       nullify(NLS%TSD)
       nullify(NLS%MP)
@@ -725,7 +725,7 @@
       nullify(NLS%dSOL)
       nullify(NLS%RHS)
       nullify(NLS%PERM)
-      
+
       deallocate(NLS%DGElCheck); nullify(NLS%DGElCheck)
       deallocate(NLS%DGElRenum); nullify(NLS%DGElRenum)
       deallocate(NLS%DGShareDDL); nullify(NLS%DGShareDDL)
@@ -740,49 +740,49 @@
       nullify(NLS%t)
 
       call delMat(NLS%AMat,err)
-      call delMat(NLS%PMat,err)     
-      
-      
-! DONNEES ET BUFFER DE COMMUNICATION 
+      call delMat(NLS%PMat,err)
+
+
+! DONNEES ET BUFFER DE COMMUNICATION
       nullify(NLS%SHARE_PART)
       nullify(NLS%WEIGHT)
       nullify(NLS%EXPAND)
       nullify(NLS%RESTRICT)
-      
+
       deallocate(NLS%DSEND_BUF)
       deallocate(NLS%DRECV_BUF)
       nullify(NLS%DSEND_BUF)
-      nullify(NLS%DRECV_BUF)      
-      
+      nullify(NLS%DRECV_BUF)
+
       NLS%INITIALIZED = .false.
-      
+
       err = OK()
       return
-      end subroutine NLSFinalize     
+      end subroutine NLSFinalize
 !======================================================================!
 !                                                                      !
 !======================================================================!
       subroutine NLSAssembly(NLS,err)
-      implicit none 
+      implicit none
 ! ARGUMENTS
       type(NLSData), intent(inout)              :: NLS
-      integer, intent(out)                      :: err 
-      
+      integer, intent(out)                      :: err
+
 ! VARIABLES
-      integer                                   :: i 
-      integer                                   :: j 
+      integer                                   :: i
+      integer                                   :: j
       integer                                   :: k
-      integer                                   :: l 
+      integer                                   :: l
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-      integer                                   :: rank 
-      character(len=CST_BUFFLEN)                :: char1 
-      
+      integer                                   :: rank
+      character(len=CST_BUFFLEN)                :: char1
+
 ! INITIALISATION
       from = 'NLSAssembly'
       message = ''
 
-      
+
 ! ACQUISITION DU RANG DU PROCESSUS ! debug
       call MPI_Comm_Rank(MPI_COMM_WORLD,rank,err)
 
@@ -791,23 +791,23 @@
      &   (
      &   NLS%TSD, NLS%SOL, NLS%dSOLdt, NLS%SOLCj, err
      &   )
-     
+
 ! REMISE A ZERO DE LA MATRICE GLOBALE
       call DZEROS(NLS%nbUnknown,NLS%RHS)
 
       if(NLS%buildMat) then
          call zerosMat(NLS%AMat)
-         
+
          if(NLS%pkrylov)then
             call zerosMat(NLS%PMat)
          endif
-      endif    
-      
+      endif
+
 ! APPEL A L'ASSEMBLAGE
       call Assembly
      &  (
-     &  NLS%MP, NLS%time, NLS%SOL(1)%DP, NLS%dSOLdt, NLS%SOLCj, 
-     &  NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat, 
+     &  NLS%MP, NLS%time, NLS%SOL(1)%DP, NLS%dSOLdt, NLS%SOLCj,
+     &  NLS%pkrylov, NLS%diff, NLS%buildMat, NLS%PERM, NLS%AMat,
      &  NLS%PMat, NLS%dSOL, NLS%RHS, err
      &  )
 
@@ -818,7 +818,7 @@
 !                                                                      !
 !======================================================================!
       subroutine NLSSolve(NLS, err)
-      implicit none 
+      implicit none
 ! ARGUMENT(S)
       type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err
@@ -831,7 +831,7 @@
       double precision                          :: ddum
       integer                                   :: idum
       double precision                          :: tdum
-      
+
 ! IMPRESSION
       integer                                   :: rank
       integer                                   :: i
@@ -845,27 +845,27 @@
 
 ! LANCEMENT DE LA SIMULATION
       call MPI_COMM_RANK(MPI_COMM_WORLD,rank,err)
-      
+
       if(rank==0)then
          write(IOS_STDOUT,'(a)')
      &   ' ___________________________________________________________ '
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|                                                           |'
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|                        RESOLUTION                         |'
          write(IOS_STDOUT,'(a)')
      &   '|___________________________________________________________|'
       endif
-     
+
 ! INITIALISATION
-!       write(IOS_STDOUT,'(a)') 
+!       write(IOS_STDOUT,'(a)')
 !      &   "  -Solution initiale"
       call NLSSolutionInitialize(NLS,err)
 
-      if(NLS%Galerkin)then 
+      if(NLS%Galerkin)then
 ! REDUCTION DE LA LARGEUR DE BANDE
-        if(NLS%reordering)then              
-!          write(IOS_STDOUT,'(a)') 
+        if(NLS%reordering)then
+!          write(IOS_STDOUT,'(a)')
 !      &   "  -Reordonnement des indices"
 ! OPTION DE RENUMEROTATION A LA COMPILATION
 #ifdef HSL_
@@ -877,7 +877,7 @@
 
           cdum = 'DCRS'
           if(trim(NLS%ALGO) /= 'METIS') cdum = 'DCCS'
-           
+
 ! ALLOCATION DES MATRICES TEMPORAIRES
           if(NLS%pkrylov) then
             MatDim = NLS%nbUnknown - NLS%ProjDim
@@ -889,33 +889,33 @@
             MatDim = NLS%nbUnknown
             if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
           endif
-         
-! IL FAUT MALHEUREUSEMENT ASSEMBLER 2 FOIS...         
-          call NLSAssembly(NLS, err)         
-     
+
+! IL FAUT MALHEUREUSEMENT ASSEMBLER 2 FOIS...
+          call NLSAssembly(NLS, err)
+
 ! RENUMEROTATION
           call cpu_time(time=tdum)
           if(IOS_STATISTICS) call MPI_REDUCE
      &    (
      &    tdum, ti, 1, MPI_DOUBLE, MPI_MIN, 0, MPI_COMM_WORLD, err
      &    )
-     
+
           call ReduceBandwidth(NLS%AMat, NLS%ALGO, NLS%PERM, err)
-          if(err /= 0) then 
+          if(err /= 0) then
             err = FAILURE()
             call WriteErrMessage(err,'NLSSolve')
             return
           endif
-          
+
           call cpu_time(time=tdum)
           if(IOS_STATISTICS) call MPI_REDUCE
      &    (
      &    tdum, tf, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD, err
      &    )
-          if(IOS_STATISTICS .and. rank==0)then 
+          if(IOS_STATISTICS .and. rank==0)then
             call runtime('Reordonnement des indices', ti, tf)
           endif
-          
+
 
 ! DESALLOCATION
           call delMat(NLS%AMat, err)
@@ -937,7 +937,7 @@
       endif
 
 ! RESOLUTION
-      if(NLS%timeStep == 0) then 
+      if(NLS%timeStep == 0) then
          call NLSWriteSolution(NLS, './sol/iter', err)
 
          NLS%timeStep = 1
@@ -959,13 +959,13 @@
      &   tdum, ti, 1, MPI_DOUBLE, MPI_MIN, 0, MPI_COMM_WORLD, idum
      &   )
          call NLSNonLinearSolve(NLS, err)
-         
+
          call cpu_time(time=tdum)
          if(IOS_STATISTICS) call MPI_REDUCE
      &   (
      &   tdum, tf, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD, idum
      &   )
-         if(IOS_STATISTICS .and. rank==0) 
+         if(IOS_STATISTICS .and. rank==0)
      &   call runtime('Resolution  non-lineaire', ti, tf)
 
          if( err == CONVERGENCE .or. err == STATIONARY) then
@@ -979,17 +979,17 @@
          endif
 
          if(rank==0) write(IOS_STDOUT,*)
-      endif 
+      endif
 
       err = OK()
       return
       end subroutine NLSSolve;
 !======================================================================!
 !                                                                      !
-!======================================================================!     
+!======================================================================!
       integer function StatusOfConvergence
      &  (
-     &   NLS, SNRMP, DSNRMP, DSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &   NLS, SNRMP, DSNRMP, DSNRMINF, ResNRMP, Res0NRMP, iterNb,
      &   maxIter
      &  )
       implicit none
@@ -1009,22 +1009,22 @@
       double precision                          :: SolTol
       integer                                   :: rank
       integer                                   :: err
-      
+
 ! EVALUATION DES TOLERENCES
       ResTol = NLS%ResTol
 !       *(Res0NRMP + 1.0d0)
       SolTol = NLS%SolTol*(SNRMP  + 1.0d0)
-      
+
       call MPI_COMM_RANK(MPI_COMM_WORLD,rank,err)
 
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
-      if (DSNRMP <= SolTol .and. ResNRMP <= ResTol .and. 
+      if (DSNRMP <= SolTol .and. ResNRMP <= ResTol .and.
      &   iterNb <= maxIter)then
-     
+
          if(rank==0)then
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
-            write(IOS_STDOUT,'(a)') 
+            write(IOS_STDOUT,'(a)')
      &   '               CONVERGENCE DES ITERATIONS :-)                '
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
@@ -1032,18 +1032,18 @@
 
          StatusOfConvergence = CONVERGENCE
          return
-      endif 
+      endif
 
       SolTol = DSNRMP
       if(SNRMP > 1.0d-12) SolTol = SolTol/SNRMP
-      
+
       if( SolTol >= DIVTOL .or. ResNRMP >= DIVTOL .or.
      &    ISNAN(SolTol) .or. ISNAN(ResNRMP)) then
-     
-         if(rank==0)then 
+
+         if(rank==0)then
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
-            write(IOS_STDOUT,'(a)') 
+            write(IOS_STDOUT,'(a)')
      &   '               DIVERGENCE DES ITERATIONS :-(                 '
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
@@ -1051,31 +1051,31 @@
 
          StatusOfConvergence = DIVERGENCE
          return
-      endif 
+      endif
 
       StatusOfConvergence = GOON
-      return 
+      return
       end function StatusOfConvergence
 !======================================================================!
 !                                                                      !
 !======================================================================!
       subroutine NLSNonLinearSolve(NLS, err)
-      implicit none 
+      implicit none
 ! ARGUMENT(S)
       type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err
 
 ! VARIABLE(S)
       integer                                   :: iterNb
-      integer                                   :: SOC 
-      integer                                   :: SOC1 
+      integer                                   :: SOC
+      integer                                   :: SOC1
       integer                                   :: iterNbTot
       integer                                   :: maxNbIterTot
 
       double precision                          :: SNRMP
       double precision                          :: dSNRMP
       double precision                          :: dSNRMWRMS
-      double precision                          :: dSNRMINF 
+      double precision                          :: dSNRMINF
       double precision                          :: errRel
       double precision                          :: ResNRMP
       double precision                          :: Res0NRMP
@@ -1087,11 +1087,11 @@
       integer                                   :: m
       integer                                   :: RESTART
       integer                                   :: rank
-      
+
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
       integer                                   :: a
-      character(len=CST_BUFFLEN)                :: name 
+      character(len=CST_BUFFLEN)                :: name
       double precision, parameter               :: P = 2.0d0
 ! FONCTION(S)
       double precision                          :: DNRM2
@@ -1114,9 +1114,9 @@
 !======================================================================!
 !                          INITIALISATION                              !
 !======================================================================!
-      call MPI_COMM_RANK(MPI_COMM_WORLD,rank,err) 
-      
-      if(rank==0)then 
+      call MPI_COMM_RANK(MPI_COMM_WORLD,rank,err)
+
+      if(rank==0)then
         write(IOS_STDOUT,'(a)') 'Initialisation'
         write(IOS_STDOUT,'(a)') '--------------'
       endif
@@ -1124,7 +1124,7 @@
       iterNb      = 0
       NLS%buildMat = .true.
 
-      if(NLS%maxPicard > 0) then 
+      if(NLS%maxPicard > 0) then
         NLS%diff = .false.
       else
         NLS%diff = .true.
@@ -1145,45 +1145,45 @@
           call WriteErrMessage(err, from, 'Assemblage')
           return
         endif
-        
+
         call cpu_time(time=tdum)
         if(IOS_STATISTICS) call MPI_REDUCE
      &   (
      &   tdum, tf, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD, err
      &   )
-        if(IOS_STATISTICS .and. rank==0) 
+        if(IOS_STATISTICS .and. rank==0)
      &  call runtime('Assemblage', ti, tf)
       endif
 
-! COMMUNICATION  
+! COMMUNICATION
       call MPI_DVECT_SYNCH
      &   (
-     &   NLS%RHS, NLS%nbUnknown, NLS%SHARE_PART, NLS%NB_SHARE, 
-     &   NLS%DSEND_BUF, NLS%DRECV_BUF, MPI_SUM, err 
+     &   NLS%RHS, NLS%nbUnknown, NLS%SHARE_PART, NLS%NB_SHARE,
+     &   NLS%DSEND_BUF, NLS%DRECV_BUF, MPI_SUM, err
      &   )
-      
+
 ! INITIALISATION DES POIDS
       do a = 1, NLS%nbUnknown
         SNRMP = ABS(NLS%SOL(1)%DP(a))
         NLS%SOL(3)%DP(a) = NLS%dtRtol*(SNRMP) + NLS%dtAtol
         NLS%SOL(3)%DP(a) = 1.0d0/NLS%SOL(3)%DP(a)
-      enddo      
+      enddo
 
-! INITIALISATION DE LA RENUMEROTATION DES ELEMENTS 
+! INITIALISATION DE LA RENUMEROTATION DES ELEMENTS
       if(NLS%DG)then
         call DGElRenumInit
      &       (
-     &        NLS%MD, NLS%ED, NLS%DGindElCheck, NLS%DGElCheck, 
+     &        NLS%MD, NLS%ED, NLS%DGindElCheck, NLS%DGElCheck,
      &        NLS%DGElRenum, err
      &       )
       endif
 
       if(NLS%Galerkin)then
-! CALCUL DES ERREURS ABSOLUES ET RELATIVE INITIALES 
+! CALCUL DES ERREURS ABSOLUES ET RELATIVE INITIALES
         dSNRMP   = 0.0d0
         dSNRMINF = 0.0d0
         dSNRMWRMS= 1.0d0
-        SNRMP    = 0.0d0 
+        SNRMP    = 0.0d0
         ResNRMP  = MPI_DNRMP
      &              (
      &              NLS%nbUnknown,NLS%RHS,P,NLS%WEIGHT,NLS%SHARE_PART
@@ -1191,19 +1191,19 @@
 
         if(NLS%DG)then
           ResNRMP       = (NLS%DGResNRMP**P+ResNRMP**P)**(1.0D0/P)
-          NLS%DGResNRMP = 0.0d0        
+          NLS%DGResNRMP = 0.0d0
           dSNRMP        = (NLS%DGdSNRMP**P+dSNRMP**P)**(1.0D0/P)
           NLS%DGdSNRMP  = 0.0d0
           if(dSNRMINF<NLS%DGdSNRMINF) dSNRMINF = NLS%DGdSNRMINF
           NLS%DGdSNRMINF = 0.0d0
           SNRMP         = (NLS%DGSOLNRMP**P+SNRMP**P)**(1.0d0/P)
-          NLS%DGSOLNRMP = 0.0d0 
+          NLS%DGSOLNRMP = 0.0d0
         endif
 
         Res0NRMP = ResNRMP
         SNRMP    = MPI_DNRMP
      &              (
-     &              NLS%nbUnknown, NLS%SOL(1)%DP, P, NLS%WEIGHT, 
+     &              NLS%nbUnknown, NLS%SOL(1)%DP, P, NLS%WEIGHT,
      &              NLS%SHARE_PART
      &              )
 
@@ -1212,37 +1212,37 @@
 
         errRel = dSNRMP
         if(SNRMP > 1.0d-12) errRel = dSNRMP/SNRMP
-         
-        if(.not. NLS%WRMS)then  
+
+        if(.not. NLS%WRMS)then
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
-          if(rank==0)then 
+          if(rank==0)then
             write(IOS_STDOUT,1000)
-            write(IOS_STDOUT,1001) 
+            write(IOS_STDOUT,1001)
      &         iterNb,dSNRMP,errRel,ResNRMP,dSNRMINF
           endif
-         
-          SOC1 = StatusOfConvergence 
+
+          SOC1 = StatusOfConvergence
      &      (
-     &      NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &      NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb,
      &      NLS%maxPicard + NLS%maxNewton
      &      )
-     
-        else         
+
+        else
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
           if(rank==0)then
             write(IOS_STDOUT,1002)
-            write(IOS_STDOUT,1001) 
+            write(IOS_STDOUT,1001)
      &       iterNb,dSNRMP,errRel,ResNRMP,dSNRMWRMS
           endif
-           
-          SOC1 = StatusOfConvergence   
+
+          SOC1 = StatusOfConvergence
      &      (
-     &      NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &      NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, iterNb,
      &      NLS%maxPicard + NLS%maxNewton
      &      )
         endif
 
-        if(SOC1 == CONVERGENCE)then   
+        if(SOC1 == CONVERGENCE)then
           err = STATIONARY
           return
         elseif(SOC1 /= GOON) then
@@ -1253,46 +1253,46 @@
         maxNbIterTot = NLS%maxPicard + NLS%maxNewton
 
       elseif(NLS%DG)then
-         SOC1 = GOON 
+         SOC1 = GOON
          maxNbIterTot = 1
-         NLS%ResTol = NLS%DGResTol 
+         NLS%ResTol = NLS%DGResTol
          NLS%SolTol = NLS%DGSolTol
       endif
 
       iterNbTot = 0
 
-      do while(SOC1 == GOON .and. iterNbTot < maxNbIterTot) 
+      do while(SOC1 == GOON .and. iterNbTot < maxNbIterTot)
 !======================================================================!
 !                          BOUCLE DE PICARD                            !
 !======================================================================!
-        if(NLS%Galerkin) then !NLS%maxPicard > 0 .and. 
-          SOC = GOON 
+        if(NLS%Galerkin) then !NLS%maxPicard > 0 .and.
+          SOC = GOON
           iterNb = 0
-          if(rank==0)then 
+          if(rank==0)then
             write(IOS_STDOUT,*)
          write(IOS_STDOUT,'(a)')
      &   ' ___________________________________________________________ '
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|                                                           |'
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|                    SOLVEUR ELLIPTIQUE                     |'
          write(IOS_STDOUT,'(a)')
      &   '|___________________________________________________________|'
             write(IOS_STDOUT,*)
             write(IOS_STDOUT,'(a)') 'Iterations de Picard'
             write(IOS_STDOUT,'(a)') '--------------------'
-            if(.not. NLS%WRMS)then 
+            if(.not. NLS%WRMS)then
               write(IOS_STDOUT,1000)
             else
               write(IOS_STDOUT,1002)
             endif
           endif
 
-         
+
           do while(SOC == GOON .and. iterNb < NLS%maxPicard)
 ! RESOLUTION DU SYSTEME GLOBAL
             call DZEROS(NLS%nbDOF, NLS%dSol)
-            
+
             call cpu_time(time=tdum)
             if(IOS_STATISTICS) call MPI_REDUCE
      &         (
@@ -1301,9 +1301,9 @@
 
             call MPI_LinSolve
      &         (
-     &         NLS%AMat, NLS%dSOL, NLS%RHS, NLS%aTol, NLS%maxTol, 
-     &         NLS%LPrecond, NLS%LPType, NLS%RPrecond, NLS%RPType, 
-     &         NLS%Maxfil, NLS%solver, NLS%WEIGHT, NLS%SHARE_PART, 
+     &         NLS%AMat, NLS%dSOL, NLS%RHS, NLS%aTol, NLS%maxTol,
+     &         NLS%LPrecond, NLS%LPType, NLS%RPrecond, NLS%RPType,
+     &         NLS%Maxfil, NLS%solver, NLS%WEIGHT, NLS%SHARE_PART,
      &         NLS%NB_SHARE, NLS%EXPAND, NLS%RESTRICT, err
      &         )
 
@@ -1318,17 +1318,17 @@
      &         (
      &         tdum, tf, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD, err
      &         )
-            if(IOS_STATISTICS .and. rank==0) 
+            if(IOS_STATISTICS .and. rank==0)
      &           call runtime('Resolution lineaire', ti, tf)
 
 ! MISE-A-JOUR DE LA SOLUTION
             call NLSSolutionUpdate(NLS,err)
-            
+
 
 ! A LA DERNIERE ITERATION PREPARE LA BOUCLE DE NEWTON SI NECESSAIRE
-            if(iterNb == NLS%maxPicard-1 .and. NLS%maxNewton > 0)then 
+            if(iterNb == NLS%maxPicard-1 .and. NLS%maxNewton > 0)then
               NLS%diff = .true.
-            endif 
+            endif
 
 ! ASSEMBLAGE
             call cpu_time(time=tdum)
@@ -1342,32 +1342,32 @@
               call WriteErrMessage(err, from, 'Assemblage')
               return
             endif
-               
+
             call cpu_time(time=tdum)
             if(IOS_STATISTICS) call MPI_REDUCE
      &            (
      &         tdum, tf, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD, err
      &            )
-            if(IOS_STATISTICS .and. rank==0) 
+            if(IOS_STATISTICS .and. rank==0)
      &            call runtime('Assemblage', ti, tf)
-               
-! COMMUNICATION         
+
+! COMMUNICATION
             call MPI_DVECT_SYNCH
      &            (
-     &         NLS%RHS, NLS%nbUnknown, NLS%SHARE_PART, NLS%NB_SHARE, 
-     &         NLS%DSEND_BUF, NLS%DRECV_BUF, MPI_SUM, err 
+     &         NLS%RHS, NLS%nbUnknown, NLS%SHARE_PART, NLS%NB_SHARE,
+     &         NLS%DSEND_BUF, NLS%DRECV_BUF, MPI_SUM, err
      &            )
 
-! CALCUL DES ERREURS ABSOLUES ET RELATIVE          
+! CALCUL DES ERREURS ABSOLUES ET RELATIVE
             dSNRMP   = MPI_DNRMP
      &                    (
-     &                    NLS%nbUnknown, NLS%dSOL, P, NLS%WEIGHT, 
+     &                    NLS%nbUnknown, NLS%dSOL, P, NLS%WEIGHT,
      &                    NLS%SHARE_PART
      &                    )
             dSNRMINF = MPI_DNRMINF(NLS%nbUnknown, NLS%dSOL)
             dSNRMWRMS= MPI_WRMSNRM
      &                 (
-     &                  NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP, 
+     &                  NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP,
      &                  NLS%WEIGHT, NLS%SHARE_PART
      &                 )
             SNRMP    = MPI_DNRMP
@@ -1377,7 +1377,7 @@
      &                 )
             ResNRMP  = MPI_DNRMP
      &                 (
-     &                  NLS%nbUnknown, NLS%RHS, P, NLS%WEIGHT, 
+     &                  NLS%nbUnknown, NLS%RHS, P, NLS%WEIGHT,
      &                  NLS%SHARE_PART
      &                 )
 
@@ -1385,19 +1385,19 @@
             if(Res0NRMP > 1.0d-12) resRel = resRel/Res0NRMP
             errRel = dSNRMP
             if(SNRMP > 1.0d-12) errRel = dSNRMP/SNRMP
-         
+
             iterNb = iterNb + 1
-               
-            if(.not. NLS%WRMS)then    
+
+            if(.not. NLS%WRMS)then
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
               if(rank==0)then
-                write(IOS_STDOUT,1001) 
+                write(IOS_STDOUT,1001)
      &               iterNb,dSNRMP,errRel,ResNRMP,dSNRMINF
               endif
-         
+
               SOC = StatusOfConvergence
      &            (
-     &            NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP,  
+     &            NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP,
      &            iterNb, NLS%maxPicard
      &            )
             else
@@ -1406,19 +1406,19 @@
                 write(IOS_STDOUT,1001)
      &              iterNb,dSNRMP,errRel,ResNRMP,dSNRMWRMS
               endif
-               
+
               SOC = StatusOfConvergence
      &            (
-     &            NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, 
+     &            NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP,
      &            iterNb, NLS%maxPicard
      &            )
-            endif 
+            endif
           enddo
         endif
 !======================================================================!
 !                          BOUCLE DE NEWTON                            !
 !======================================================================!
-        if(NLS%maxNewton > 0 .and. SOC == GOON .and. NLS%Galerkin) then 
+        if(NLS%maxNewton > 0 .and. SOC == GOON .and. NLS%Galerkin) then
           iterNb     = 0
           NLS%diff    = .true.
           NLS%buildMat= .true.
@@ -1427,7 +1427,7 @@
             write(IOS_STDOUT,*)
             write(IOS_STDOUT,'(a)') '  Iterations de Newton'
             write(IOS_STDOUT,'(a)') '  --------------------'
-            if(.not. NLS%WRMS)then 
+            if(.not. NLS%WRMS)then
                write(IOS_STDOUT,1000)
             else
                write(IOS_STDOUT,1002)
@@ -1438,7 +1438,7 @@
 
 ! RESOLUTION DU SYSTEME GLOBAL
             call DZEROS(NLS%nbDOF, NLS%dSol)
-            
+
             call cpu_time(time=tdum)
             if(IOS_STATISTICS) call MPI_REDUCE
      &         (
@@ -1447,9 +1447,9 @@
 
             call MPI_LinSolve
      &      (
-     &      NLS%AMat, NLS%dSOL, NLS%RHS, NLS%aTol, NLS%maxTol, 
-     &      NLS%LPrecond, NLS%LPType, NLS%RPrecond, NLS%RPType, 
-     &      NLS%Maxfil, NLS%solver, NLS%WEIGHT, NLS%SHARE_PART, 
+     &      NLS%AMat, NLS%dSOL, NLS%RHS, NLS%aTol, NLS%maxTol,
+     &      NLS%LPrecond, NLS%LPType, NLS%RPrecond, NLS%RPType,
+     &      NLS%Maxfil, NLS%solver, NLS%WEIGHT, NLS%SHARE_PART,
      &      NLS%NB_SHARE, NLS%EXPAND, NLS%RESTRICT, err
      &      )
             if(err /= OK())then
@@ -1457,14 +1457,14 @@
                call WriteErrMessage(err, from, 'linsolve')
                return
             endif
-            
+
             call cpu_time(time=tdum)
             if(IOS_STATISTICS) call MPI_REDUCE
      &         (
      &         tdum, tf, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD, err
      &         )
 
-            if(IOS_STATISTICS .and. rank==0) 
+            if(IOS_STATISTICS .and. rank==0)
      &      call runtime('Resolution lineaire', ti, tf)
 
 ! MISE-A-JOUR DE LA SOLUTION
@@ -1476,39 +1476,39 @@
      &        (
      &        tdum, ti, 1, MPI_DOUBLE, MPI_MIN, 0, MPI_COMM_WORLD, err
      &        )
-     
+
             call NLSAssembly(NLS, err)
             if(err /= OK())then
               err = FAILURE()
               call WriteErrMessage(err, from, 'Assemblage')
               return
             endif
-            
+
             call cpu_time(time=tdum)
             if(IOS_STATISTICS) call MPI_REDUCE
      &        (
      &        tdum, tf, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD, err
      &        )
-            if(IOS_STATISTICS .and. rank==0) 
+            if(IOS_STATISTICS .and. rank==0)
      &        call runtime('Assemblage', ti, tf)
-            
-! COMMUNICATION  
+
+! COMMUNICATION
             call MPI_DVECT_SYNCH
      &        (
-     &        NLS%RHS, NLS%nbUnknown, NLS%SHARE_PART, NLS%NB_SHARE, 
-     &        NLS%DSEND_BUF, NLS%DRECV_BUF, MPI_SUM, err 
+     &        NLS%RHS, NLS%nbUnknown, NLS%SHARE_PART, NLS%NB_SHARE,
+     &        NLS%DSEND_BUF, NLS%DRECV_BUF, MPI_SUM, err
      &        )
 
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
             dSNRMP   = MPI_DNRMP
      &                 (
-     &                 NLS%nbUnknown, NLS%dSOL, P, NLS%WEIGHT, 
+     &                 NLS%nbUnknown, NLS%dSOL, P, NLS%WEIGHT,
      &                 NLS%SHARE_PART
      &                 )
             dSNRMINF = MPI_DNRMINF(NLS%nbUnknown, NLS%dSOL)
             dSNRMWRMS= MPI_WRMSNRM
      &                 (
-     &                 NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP, 
+     &                 NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP,
      &                 NLS%WEIGHT, NLS%SHARE_PART
      &                 )
             SNRMP    = MPI_DNRMP
@@ -1518,7 +1518,7 @@
      &                 )
             ResNRMP  = MPI_DNRMP
      &                 (
-     &                 NLS%nbUnknown, NLS%RHS, P, NLS%WEIGHT, 
+     &                 NLS%nbUnknown, NLS%RHS, P, NLS%WEIGHT,
      &                 NLS%SHARE_PART
      &                 )
 
@@ -1528,34 +1528,34 @@
 
             errRel = dSNRMP
             if(SNRMP > 1.0d-12) errRel = dSNRMP/SNRMP
-            
+
             iterNb = iterNb + 1
-               
+
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
             if(.not. NLS%WRMS)then
               if(rank==0)then
-                write(IOS_STDOUT,1001) 
+                write(IOS_STDOUT,1001)
      &            iterNb,dSNRMP,errRel,ResNRMP,dSNRMINF
               endif
-         
+
               SOC = StatusOfConvergence
      &           (
-     &         NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb, 
+     &         NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP, iterNb,
      &         NLS%maxNewton
-     &            )            
+     &            )
             else
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
               if(rank==0)then
                 write(IOS_STDOUT,1001)
      &            iterNb,dSNRMP,errRel,ResNRMP,dSNRMWRMS
               endif
-               
+
               SOC = StatusOfConvergence
      &          (
-     &          NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP, 
+     &          NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP,
      &          iterNb, NLS%maxNewton
      &          )
-            endif   
+            endif
           enddo
         endif
 
@@ -1563,9 +1563,9 @@
         if(NLS%DG)then
           call DGSOLVER
      &           (
-     &           NLS, NLS%SOL(1)%DP, NLS%dSOL, NLS%dSOLdt, NLS%SOLcj, 
-     &           NLS%nbElement, NLS%time, NLS%diff, NLS%DGResNRMP,  
-     &           NLS%DGdSNRMP, NLS%DGdSNRMINF, NLS%DGSOLNRMP, P, SOC, 
+     &           NLS, NLS%SOL(1)%DP, NLS%dSOL, NLS%dSOLdt, NLS%SOLcj,
+     &           NLS%nbElement, NLS%time, NLS%diff, NLS%DGResNRMP,
+     &           NLS%DGdSNRMP, NLS%DGdSNRMINF, NLS%DGSOLNRMP, P, SOC,
      &           err
      &           )
 
@@ -1584,50 +1584,50 @@
 
 ! ICI SOC1
 ! CALCUL DES ERREURS ABSOLUES ET RELATIVE
-        dSNRMP   = 0.0d0 
+        dSNRMP   = 0.0d0
         dSNRMINF = 0.0d0
-        dSNRMWRMS= 0.0d0 
-        SNRMP    = 0.0d0 
-        ResNRMP  = 0.0d0 
-        if(NLS%Galerkin)then 
+        dSNRMWRMS= 0.0d0
+        SNRMP    = 0.0d0
+        ResNRMP  = 0.0d0
+        if(NLS%Galerkin)then
 ! ASSEMBLAGE POUR S'ASSURER DE LA CONVERGENCE DE LA NORME DU RESIDU
          call cpu_time(time=tdum)
          if(IOS_STATISTICS) call MPI_REDUCE
      &   (
      &   tdum, ti, 1, MPI_DOUBLE, MPI_MIN, 0, MPI_COMM_WORLD, err
      &   )
-        
+
          call NLSAssembly(NLS, err)
          if(err /= OK())then
            err = FAILURE()
            call WriteErrMessage(err, from, 'Assemblage')
            return
          endif
-        
+
          call cpu_time(time=tdum)
          if(IOS_STATISTICS) call MPI_REDUCE
      &   (
      &   tdum, tf, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD, err
      &   )
-         if(IOS_STATISTICS .and. rank==0) 
+         if(IOS_STATISTICS .and. rank==0)
      &   call runtime('Assemblage', ti, tf)
-       
-      
-! COMMUNICATION  
+
+
+! COMMUNICATION
          call MPI_DVECT_SYNCH
      &   (
-     &   NLS%RHS, NLS%nbUnknown, NLS%SHARE_PART, NLS%NB_SHARE, 
-     &   NLS%DSEND_BUF, NLS%DRECV_BUF, MPI_SUM, err 
+     &   NLS%RHS, NLS%nbUnknown, NLS%SHARE_PART, NLS%NB_SHARE,
+     &   NLS%DSEND_BUF, NLS%DRECV_BUF, MPI_SUM, err
      &   )
          dSNRMP   = MPI_DNRMP
      &                 (
-     &                 NLS%nbUnknown, NLS%dSOL, P, NLS%WEIGHT, 
+     &                 NLS%nbUnknown, NLS%dSOL, P, NLS%WEIGHT,
      &                 NLS%SHARE_PART
      &                 )
          dSNRMINF = MPI_DNRMINF(NLS%nbUnknown, NLS%dSOL)
          dSNRMWRMS= MPI_WRMSNRM
      &                 (
-     &                 NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP, 
+     &                 NLS%nbUnknown,NLS%dSol,NLS%SOL(3)%DP,
      &                 NLS%WEIGHT, NLS%SHARE_PART
      &                 )
          SNRMP    = MPI_DNRMP
@@ -1637,7 +1637,7 @@
      &                 )
          ResNRMP  = MPI_DNRMP
      &                 (
-     &                 NLS%nbUnknown, NLS%RHS, P, NLS%WEIGHT, 
+     &                 NLS%nbUnknown, NLS%RHS, P, NLS%WEIGHT,
      &                 NLS%SHARE_PART
      &                 )
         endif
@@ -1645,7 +1645,7 @@
           ResNRMP = (NLS%DGResNRMP**P+ResNRMP**P)**(1.0D0/P)
           dSNRMP  = (NLS%DGdSNRMP**P+dSNRMP**P)**(1.0D0/P)
           SNRMP   = (NLS%DGSOLNRMP**P+SNRMP**P)**(1.0d0/P)
-               
+
           if(dSNRMINF<NLS%DGdSNRMINF) dSNRMINF = NLS%DGdSNRMINF
           NLS%DGResNRMP   = 0.0d0
           NLS%DGdSNRMP    = 0.0d0
@@ -1660,34 +1660,34 @@
         if(SNRMP > 1.0d-12) errRel = dSNRMP/SNRMP
 
         iterNbTot = iterNbTot + 1
-               
+
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
         if(.not. NLS%WRMS)then
           if(rank==0)then
             write(IOS_STDOUT,*)
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
-            write(IOS_STDOUT,'(a)') 
+            write(IOS_STDOUT,'(a)')
      &   '                          SOLVEUR'
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
             write(IOS_STDOUT,*)
-            write(IOS_STDOUT,1001) 
+            write(IOS_STDOUT,1001)
      &            iterNbTot,dSNRMP,errRel,ResNRMP,dSNRMINF
           endif
-         
+
           SOC1 = StatusOfConvergence
      &         (
-     &         NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP,  
+     &         NLS, SNRMP, dSNRMP, dSNRMINF, ResNRMP, Res0NRMP,
      &         iterNbTot, maxNbIterTot
-     &         )            
+     &         )
         else
 ! ECRITURE DES ERREURS ABSOLUES INITIALES ET DE L'ERREUR RELATIVE
           if(rank==0)then
             write(IOS_STDOUT,*)
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
-            write(IOS_STDOUT,'(a)') 
+            write(IOS_STDOUT,'(a)')
      &   '                          SOLVEUR'
             write(IOS_STDOUT,'(a)')
      &   '============================================================='
@@ -1695,12 +1695,12 @@
             write(IOS_STDOUT,1001)
      &            iterNbTot,dSNRMP,errRel,ResNRMP,dSNRMWRMS
           endif
-               
+
           SOC1 = StatusOfConvergence
      &         (
-     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP,  
-     &         iterNbTot, maxNbIterTot 
-     &         ) 
+     &         NLS, 0.0d0, dSNRMWRMS, dSNRMINF, ResNRMP, Res0NRMP,
+     &         iterNbTot, maxNbIterTot
+     &         )
         endif
 
 ! VERIFICATION DE L'ETAT DE CONVERGENCE
@@ -1715,7 +1715,7 @@
       if(rank==0)then
          write(IOS_STDOUT,'(a)')
      &   '============================================================='
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   "               MAXIMUM D'ITERATIONS ATTEINT :-O              "
          write(IOS_STDOUT,'(a)')
      &   '============================================================='
@@ -1728,7 +1728,7 @@
 !                                                                      !
 !======================================================================!
       subroutine NLSSolveUnsteady(NLS, err)
-      implicit none 
+      implicit none
 ! ARGUMENT(S)
       type(NLSData), intent(inout)              :: NLS
       integer, intent(out)                      :: err
@@ -1738,7 +1738,7 @@
       double precision                          :: dt
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-      
+
       DOUBLE PRECISION, DIMENSION(6)            :: XI,YI,W
       INTEGER                                   :: I, J, N
       double precision                          :: en
@@ -1746,22 +1746,22 @@
       double precision                          :: time
       double precision                          :: ddum
       logical                                   :: restart
-      logical                                   :: NewtonFailure 
+      logical                                   :: NewtonFailure
       integer                                   :: rank
       integer                                   :: idum
       double precision                          :: tdum
 
       from = 'NLSNLSSolveUnsteady'
       message = ''
-      
+
 ! INITIALISATION
       if(.not. NLS%RESTART) call NLSTimeStepInitialize(NLS, err)
       time = getTime(NLS%TSD, err)
       call MPI_COMM_RANK(MPI_COMM_WORLD,rank,err)
 
 ! BOUCLE TRANSITOIRE
-      do while (err == OK() .and. 
-     &          NLS%timeStep <= NLS%maxTimeStep .and. 
+      do while (err == OK() .and.
+     &          NLS%timeStep <= NLS%maxTimeStep .and.
      &          time <=  NLS%EndTime + 1.0d-4*getTimeStep(NLS%TSD, err))
          if(.not. NLS%RESTART)then
 
@@ -1774,16 +1774,16 @@
      &      'PAS DE TEMPS :  ', NLS%timeStep
                write(IOS_STDOUT,'(a,e11.4)')
      &      'TEMPS        : ', time
-               write(IOS_STDOUT,'(a)') 
+               write(IOS_STDOUT,'(a)')
      &   '============================================================='
             endif
-! RESOLUTION 
+! RESOLUTION
             call cpu_time(time=tdum)
             if(IOS_STATISTICS) call MPI_REDUCE
      &      (
      &      tdum, ti, 1, MPI_DOUBLE, MPI_MIN, 0, MPI_COMM_WORLD, idum
      &      )
-     
+
             call NLSNonLinearSolve(NLS, err)
 
             call cpu_time(time=tdum)
@@ -1791,35 +1791,35 @@
      &      (
      &      tdum, tf, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD, idum
      &      )
-            if(IOS_STATISTICS .and. rank==0) 
-     &      call runtime('Resolution  non-lineaire', ti, tf)      
-     
+            if(IOS_STATISTICS .and. rank==0)
+     &      call runtime('Resolution  non-lineaire', ti, tf)
+
          else
             err = CONVERGENCE
          endif
-         
+
          if(err == CONVERGENCE) then
-! TEMPORAIRE 
+! TEMPORAIRE
             NewtonFailure = .false.
-            
+
 ! CALCUL DU DEPLACEMENT DE F
             if(.not. NLS%RESTART)then
 ! ECRITURE DE LA SOLUTION
-        !       idum = NLS%timeStep - 1 
-        !       if(MOD(idum,100)==0 .or. NLS%timeStep==1)then ! 
+        !       idum = NLS%timeStep - 1
+        !       if(MOD(idum,100)==0 .or. NLS%timeStep==1)then !
                call NLSWriteSolution(NLS, './sol/iter', err)
         !       endif
 !               call NLSWriteSolution(NLS, './sol/iter', err)
 
-! APPEL DE LA MISE A JOUR 
-               call NLSTimeStepUpdate(NLS, restart, NewtonFailure, err)   
+! APPEL DE LA MISE A JOUR
+               call NLSTimeStepUpdate(NLS, restart, NewtonFailure, err)
             else
                NLS%RESTART = .false.
                restart     = .false.
             endif
 
 ! COPIE OU REINITIALISATION DE LA SOLUTION
-            if(.not. restart)then 
+            if(.not. restart)then
                NLS%timeStep = NLS%timeStep + 1
                time         = getTime(NLS%TSD, err)
                call DCOPY(NLS%nbDOF,NLS%SOL(1)%DP,1,NLS%SOL(2)%DP,1)
@@ -1831,38 +1831,38 @@
 
 ! SI ON A ATTEINT L'ETAT STATIONNAIRE
          elseif(err == STATIONARY)then
-            if(NLS%timeStep > 1 .and. rank==0)then 
+            if(NLS%timeStep > 1 .and. rank==0)then
                write(IOS_STDOUT,'(a)')
      &         "Etat stationnaire atteint, fin des iterations."
             endif
 
             call NLSWriteSolution(NLS, './sol/iter', err)
-            if(NLS%timeStep>1)then 
+            if(NLS%timeStep>1)then
                err = OK()
                return
             else
-! APPEL DE LA MISE A JOUR 
-               call NLSTimeStepUpdate(NLS, restart, NewtonFailure, err)   
+! APPEL DE LA MISE A JOUR
+               call NLSTimeStepUpdate(NLS, restart, NewtonFailure, err)
                NLS%timeStep = NLS%timeStep + 1
                time         = getTime(NLS%TSD, err)
                call DCOPY(NLS%nbDOF,NLS%SOL(1)%DP,1,NLS%SOL(2)%DP,1)
-            endif 
-            
-         elseif(NLS%WithRestart)then 
-! APPEL DE LA MISE A JOUR 
+            endif
+
+         elseif(NLS%WithRestart)then
+! APPEL DE LA MISE A JOUR
             NewtonFailure = .true.
             call NLSTimeStepUpdate(NLS, restart, NewtonFailure, err)
 
-! REINITIALISATION DE LA SOLUTION 
+! REINITIALISATION DE LA SOLUTION
             call DCOPY(NLS%nbDOF,NLS%SOL(2)%DP,1,NLS%SOL(1)%DP,1)
          else
 ! ECRITURE DE LA SOLUTION ERRONEE
             call NLSWriteSolution(NLS, './sol/error', err)
-            
+
             err = FAILURE()
             call WriteErrMessage(err,'NLSSolveUnsteady')
             return
-         endif 
+         endif
       enddo
 
       return
@@ -1874,40 +1874,40 @@
       implicit none
 ! ARGUMENTS
       type(NLSData), intent(inout)              :: NLS
-      integer, intent(out)                      :: err 
+      integer, intent(out)                      :: err
 
 ! VARIABLES
       integer                                   :: i
       double precision                          :: dt
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-      
+
 ! INITIALISATION
       from = 'NLSSolutionInitialize'
       message = ''
-      
-! AIGUILLAGE 
+
+! AIGUILLAGE
       dt = getTimeStep(NLS%TSD,err)
-      
+
       call SolutionInitialize
      &  (
-     &  NLS%MP, NLS%maxTimeStep, NLS%timeStep, NLS%t, dt, NLS%SOL, 
+     &  NLS%MP, NLS%maxTimeStep, NLS%timeStep, NLS%t, dt, NLS%SOL,
      &  NLS%RESTART, err
      &  )
-     
-      if(NLS%RESTART)then 
+
+      if(NLS%RESTART)then
         call setTimeStep(NLS%TSD, dt, err)
-      endif 
+      endif
 
       if(NLS%RESTART) call forceTimeSchemeOrder(NLS%TSD, err)
-      
+
       call TimeSchemeSetup(NLS%TSD,NLS%SOL,NLS%t,err)
 
       NLS%time = getTime(NLS%TSD,err)
-               
+
       err = OK()
       return
-      end subroutine NLSSolutionInitialize     
+      end subroutine NLSSolutionInitialize
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1915,24 +1915,24 @@
       implicit none
 ! ARGUMENTS
       type(NLSData), intent(inout)              :: NLS
-      integer, intent(out)                      :: err 
+      integer, intent(out)                      :: err
 
 ! VARIABLES
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-      
+
 ! INITIALISATION
       from = 'NLSSolutionUpdate'
       message = ''
-      
-! AJOUT DE LA CORRECTION 
+
+! AJOUT DE LA CORRECTION
       call DAPERMXPY(NLS%nbUnknown,1.d0,NLS%PERM,NLS%dSOL,NLS%SOL(1)%DP)
-      
+
       call SolutionUpdate(NLS%MP, NLS%SOL(1)%DP, err)
-         
+
       err = OK()
       return
-      end subroutine NLSSolutionUpdate      
+      end subroutine NLSSolutionUpdate
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1940,26 +1940,26 @@
       implicit none
 ! ARGUMENTS
       type(NLSData), intent(inout)              :: NLS
-      integer, intent(out)                      :: err 
+      integer, intent(out)                      :: err
 
 ! VARIABLES
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-      
+
 ! INITIALISATION
       from = 'NLSTimeStepInitialize'
       message = ''
-         
+
       call TimeStepInitialize
      &   (
      &   NLS%MP, NLS%SOL, NLS%dSOLdt, NLS%SOLCj, err
      &   )
       if(err /= 0) return
 
-         
+
       err = OK()
       return
-      end subroutine NLSTimeStepInitialize       
+      end subroutine NLSTimeStepInitialize
 !======================================================================!
 !                                                                      !
 !======================================================================!
@@ -1969,33 +1969,33 @@
       type(NLSData), intent(inout)              :: NLS
       logical, intent(out)                      :: restart
       logical, intent(in)                       :: NewtonFailure
-      integer, intent(out)                      :: err 
+      integer, intent(out)                      :: err
 
 ! VARIABLES
       character(len=8)                          :: cdum
-      integer                                   :: MatDim  
+      integer                                   :: MatDim
       logical                                   :: reallocMat
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-      
+
 ! INITIALISATION
       from = 'NLSTimeStepUpdate'
       message = ''
 
 ! MISES A JOUR DES SOLUTIONS
-! INITIALISATION DE SOL 
+! INITIALISATION DE SOL
       call TimeSchemeUpdate
      &   (
-     &   NLS%TSD, NLS%SOL(1)%DP, NLS%time, restart, NewtonFailure, 
+     &   NLS%TSD, NLS%SOL(1)%DP, NLS%time, restart, NewtonFailure,
      &   NLS%WEIGHT, NLS%SHARE_PART, err
      &   )
-      if(restart)then 
+      if(restart)then
          err = OK()
          return
       endif
-      
+
       NLS%time = getTime(NLS%TSD,err)
-          
+
 
       call TimeStepUpdate
      &   (
@@ -2003,19 +2003,19 @@
      &   )
 
 ! REALLOCATION DES MATRICES SI NECESSAIRES
-      if(reallocMat)then 
+      if(reallocMat)then
          cdum = 'DCRS'
          if(trim(NLS%solver)=='UMF') cdum = 'DCCS'
          if(NLS%pkrylov) then
             call delMat(NLS%AMat,err)
-         
+
             MatDim = NLS%nbUnknown - NLS%ProjDim
             if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
 
             MatDim = NLS%nbUnknown
             if(NLS%pkrylov)then
                call delMat(NLS%PMat,err)
-               if(err==0) 
+               if(err==0)
      &         call newMat(NLS%PMat,MatDim,MatDim,1,cdum,err)
             endif
 
@@ -2023,68 +2023,68 @@
             MatDim = NLS%nbUnknown
             call delMat(NLS%AMat,err)
             if(err==0) call newMat(NLS%AMat,MatDim,MatDim,1,cdum,err)
-         endif        
-      endif 
+         endif
+      endif
       if(err /= 0) return
 
-         
+
       err = OK()
       return
-      end subroutine NLSTimeStepUpdate         
+      end subroutine NLSTimeStepUpdate
 !======================================================================!
 !                                                                      !
-!======================================================================! 
+!======================================================================!
       subroutine NLSWriteSolution(NLS, filename, err)
-      implicit none 
+      implicit none
 ! ARGUMENTS
       type(NLSData)                             :: NLS
       character(len=*), intent(in)              :: filename
-      integer, intent(out)                      :: err 
-      
+      integer, intent(out)                      :: err
+
 ! VARIABLES
       character(len=CST_BUFFLEN)                :: from
       character(len=CST_BUFFLEN)                :: message
-      integer                                   :: idum 
-      logical                                   :: printSol 
-      
+      integer                                   :: idum
+      logical                                   :: printSol
+
 ! INITIALISATION
       from    = 'NLSWriteSolution'
       message = ''
-      
+
 !     DEBUG
-!      call computeError(NLS%MP, NLS%DSEND_BUF, NLS%DRECV_BUF, 
+!      call computeError(NLS%MP, NLS%DSEND_BUF, NLS%DRECV_BUF,
 !     &               NLS%SOL(1)%DP, NLS%time, NLS%DGShareDDL, err)
-      printSol = .true. 
-      idum = NLS%timeStep - 1 
-      if(MOD(idum,100)==0 .or. NLS%timeStep==1 .or. NLS%timeStep==0)then ! 
+      printSol = .true.
+      idum = NLS%timeStep - 1
+      if(MOD(idum,100)==0 .or. NLS%timeStep==1 .or. NLS%timeStep==0)then !
          printSol = .true.
-      endif 
+      endif
       call WriteSolution
      &   (
-     &   NLS%MP, trim(filename), NLS%maxTimeStep, NLS%timeStep, 
+     &   NLS%MP, trim(filename), NLS%maxTimeStep, NLS%timeStep,
      &   NLS%time, NLS%SOL(1)%DP, printSol, err
      &   )
 
       if(err /= 0) return
-         
+
       err = OK()
-      return 
+      return
       end subroutine NLSWriteSolution
 !======================================================================!
 ! MEING : A MODIFIER POUR LE //                                        !
 !======================================================================!
       subroutine DGSOLVER
      &           (
-     &           NLS, SOL, dSOL, dSOLdt, SOLcj, nbElement, time, diff, 
+     &           NLS, SOL, dSOL, dSOLdt, SOLcj, nbElement, time, diff,
      &           ResNRMP, dSOLNRMP, dSOLNRMINF, SOLNRMP, P, SOC, err
      &           )
-      implicit none 
+      implicit none
 ! ARGUMENTS
       type(NLSData) , intent(inout)                   :: NLS
       double precision, dimension(:), intent(inout)   :: SOL
       double precision, dimension(:), intent(inout)   :: dSOL
       double precision, dimension(:), intent(inout)   :: dSOLdt
-      double precision, intent(inout)                 :: SOLcj 
+      double precision, intent(inout)                 :: SOLcj
       integer, intent(in)                             :: nbElement
       double precision, intent(in)                    :: time
       logical, intent(in)                             :: diff
@@ -2093,19 +2093,19 @@
       double precision, intent(inout)                 :: dSolNRMINF
       double precision, intent(inout)                 :: SOLNRMP
       double precision, intent(in)                    :: P
-      integer, intent(inout)                          :: SOC  
+      integer, intent(inout)                          :: SOC
       integer, intent(out)                            :: err
 
 ! VARIABLES
-      integer                                   :: i 
-      integer                                   :: j 
+      integer                                   :: i
+      integer                                   :: j
       integer                                   :: k
       integer                                   :: e
       integer                                   :: iterNb
-      integer                                   :: rank 
-      integer                                   :: nbProc 
-!       double precision                          :: SOLNRMP   
-      double precision                          :: errRel   
+      integer                                   :: rank
+      integer                                   :: nbProc
+!       double precision                          :: SOLNRMP
+      double precision                          :: errRel
       character(len=5)                          :: var
       character(len=CST_BUFFLEN)                :: from
       integer                                   :: nbDOF
@@ -2120,25 +2120,25 @@
 ! FORMAT D'AFFICHAGE
 1000  format
      &  (
-     &  'iter     ||duk||      ||duk||/||uk||  ||RHS||      ||duk||inf'
+     &  '   iters  ||duk||    ||duk||/||uk||   ||RHS||      ||duk||inf'
      &  )
-1001  format(2x,'GD',1x,i0,t8,e12.4,1x,e12.4,4x,e12.4,1x,e12.4)     
-      
-      message = .false. 
+1001  format(1x,'GD',1x,i3,t8,e12.4,2x,e12.4,2x,e12.4,2x,e12.4)
 
-! ACQUISITION DU RANG DU PROCESSUS ET DU NOMBRE DE PROCESSEUR 
+      message = .false.
+
+! ACQUISITION DU RANG DU PROCESSUS ET DU NOMBRE DE PROCESSEUR
       call MPI_Comm_Rank(MPI_COMM_WORLD, rank, err)
       call MPI_COMM_SIZE(MPI_COMM_WORLD, nbProc, err)
 
 ! INITIALISATION
-      from = 'NSEDGSOLVER'   
+      from = 'NSEDGSOLVER'
       if(rank==0)then
         write(IOS_STDOUT,*)
          write(IOS_STDOUT,'(a)')
      &   ' ___________________________________________________________ '
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|                                                           |'
-         write(IOS_STDOUT,'(a)') 
+         write(IOS_STDOUT,'(a)')
      &   '|                        DG SOLVEUR                         |'
          write(IOS_STDOUT,'(a)')
      &   '|___________________________________________________________|'
@@ -2158,8 +2158,8 @@
       do while
      &             (
      &             GOON
-     &             .and. iterNb < NLS%DGMaxIter 
-     &             ) 
+     &             .and. iterNb < NLS%DGMaxIter
+     &             )
                   dSOLNRMP   = 0.0d0
                   dSOLNRMINF = 0.0d0
                   SOLNRMP    = 0.0d0
@@ -2171,10 +2171,10 @@
      &                  NLS%TSD, NLS%SOL, dSOLdt, SOLcj, err
      &                  )
 
-! COMMUNICATION DES DDLS COMMUNS 
+! COMMUNICATION DES DDLS COMMUNS
          call DG_FILL_COMM_DDL
      &        (
-     &         NLS%MD, NLS%DSEND_BUF, NLS%DRECV_BUF, NLS%DGShareDDL, 
+     &         NLS%MD, NLS%DSEND_BUF, NLS%DRECV_BUF, NLS%DGShareDDL,
      &         SOL, err
      &        )
 
@@ -2185,25 +2185,25 @@
 ! VERIFICATION RENUMEROTATION
             call DGElRenumCheck
      &           (
-     &               k, nbElement, NLS%DGindElCheck,  
+     &               k, nbElement, NLS%DGindElCheck,
      &               NLS%DGElCheck, NLS%DGElRenum, err
      &            )
             e = NLS%DGElRenum(k)
 
-! ASSEMBLAGE ET RESOLUTION DES SYSTEMES ELEMENTAIRES 
+! ASSEMBLAGE ET RESOLUTION DES SYSTEMES ELEMENTAIRES
             call DGElSolveur
      &           (
-     &            NLS%MP, e, time, SOL, dSOLdt,  
-     &            SOLCj, RENUM, ResNRMP, dSOLNRMP, SOLNRMP, dSOLNRMINF, 
+     &            NLS%MP, e, time, SOL, dSOLdt,
+     &            SOLCj, RENUM, ResNRMP, dSOLNRMP, SOLNRMP, dSOLNRMINF,
      &            P, NLS%DGShareDDL, err
-     &           ) 
+     &           )
 
 ! REMPLISSAGE DE LA RENUMEROTATION
             do i = 1, 4
                if(RENUM(i) /= 0)then
                   call DGElRenumFill
      &                 (
-     &                   NLS%MD, RENUM(i), NLS%DGindElCheck, 
+     &                   NLS%MD, RENUM(i), NLS%DGindElCheck,
      &                   NLS%DGElCheck, NLS%DGElRenum, err
      &                  )
                endif
@@ -2215,75 +2215,75 @@
           if(SOLNRMP==0.0d0) SOLNRMP = 1.0d0
 
 ! COMMUNICATION DES NORMES
-          idum = nbProc + 1 
-! LE RESIDU 
-          call DZEROS(idum, NLS%DSEND_BUF) 
-          ResNRMP = ResNRMP**P 
-          NLS%DSEND_BUF(rank+1) = ResNRMP 
+          idum = nbProc + 1
+! LE RESIDU
+          call DZEROS(idum, NLS%DSEND_BUF)
+          ResNRMP = ResNRMP**P
+          NLS%DSEND_BUF(rank+1) = ResNRMP
 
           call MPI_ALLREDUCE
      &         (
-     &          NLS%DSEND_BUF, NLS%DRECV_BUF, idum, MPI_DOUBLE,  
+     &          NLS%DSEND_BUF, NLS%DRECV_BUF, idum, MPI_DOUBLE,
      &          MPI_SUM, MPI_COMM_WORLD, err
      &         )
-          ResNRMP = 0.0d0 
-          do i = 1, idum 
+          ResNRMP = 0.0d0
+          do i = 1, idum
             ResNRMP = ResNRMP + NLS%DRECV_BUF(i)
-          enddo 
+          enddo
           ResNRMP = ResNRMP**(1/P)
 
-! LA CORRECTION 
+! LA CORRECTION
 ! NORME P
-          call DZEROS(idum, NLS%DSEND_BUF) 
-          dSolNRMP = dSolNRMP**P 
-          NLS%DSEND_BUF(rank+1) = dSolNRMP 
+          call DZEROS(idum, NLS%DSEND_BUF)
+          dSolNRMP = dSolNRMP**P
+          NLS%DSEND_BUF(rank+1) = dSolNRMP
           call MPI_ALLREDUCE
      &         (
-     &          NLS%DSEND_BUF, NLS%DRECV_BUF, idum, MPI_DOUBLE,  
+     &          NLS%DSEND_BUF, NLS%DRECV_BUF, idum, MPI_DOUBLE,
      &          MPI_SUM, MPI_COMM_WORLD, err
      &         )
-          dSolNRMP = 0.0d0 
-          do i = 1, idum 
+          dSolNRMP = 0.0d0
+          do i = 1, idum
             dSolNRMP = dSolNRMP + NLS%DRECV_BUF(i)
-          enddo 
+          enddo
           dSolNRMP = dSolNRMP**(1/P)
 ! NORME INFINI
-          call DZEROS(idum, NLS%DSEND_BUF)  
-          NLS%DSEND_BUF(rank+1) = dSOLNRMINF 
+          call DZEROS(idum, NLS%DSEND_BUF)
+          NLS%DSEND_BUF(rank+1) = dSOLNRMINF
           call MPI_ALLREDUCE
      &         (
-     &          NLS%DSEND_BUF, NLS%DRECV_BUF, idum, MPI_DOUBLE,  
+     &          NLS%DSEND_BUF, NLS%DRECV_BUF, idum, MPI_DOUBLE,
      &          MPI_SUM, MPI_COMM_WORLD, err
      &         )
-          dSOLNRMINF = 0.0d0 
-          do i = 1, idum 
+          dSOLNRMINF = 0.0d0
+          do i = 1, idum
             if(dSOLNRMINF>NLS%DRECV_BUF(i)) dSOLNRMINF=NLS%DRECV_BUF(i)
-          enddo 
+          enddo
 
-! LA SOLUTION 
-          call DZEROS(idum, NLS%DSEND_BUF) 
-          SOLNRMP = SOLNRMP**P 
-          NLS%DSEND_BUF(rank+1) = SOLNRMP 
+! LA SOLUTION
+          call DZEROS(idum, NLS%DSEND_BUF)
+          SOLNRMP = SOLNRMP**P
+          NLS%DSEND_BUF(rank+1) = SOLNRMP
           call MPI_ALLREDUCE
      &         (
-     &          NLS%DSEND_BUF, NLS%DRECV_BUF, idum, MPI_DOUBLE,  
+     &          NLS%DSEND_BUF, NLS%DRECV_BUF, idum, MPI_DOUBLE,
      &          MPI_SUM, MPI_COMM_WORLD, err
      &         )
-          SOLNRMP = 0.0d0 
-          do i = 1, idum 
+          SOLNRMP = 0.0d0
+          do i = 1, idum
             SOLNRMP = SOLNRMP + NLS%DRECV_BUF(i)
-          enddo 
+          enddo
           SOLNRMP = SOLNRMP**(1/P)
 
           errRel = dSOLNRMP/SOLNRMP
-        
-          if(dSOLNRMP < NLS%DGSolTol*(SOLNRMP  + 1.0d0) 
+
+          if(dSOLNRMP < NLS%DGSolTol*(SOLNRMP  + 1.0d0)
      &                             .and. ResNRMP < NLS%DGResTol)then
             GOON = .false.
           endif
 
 ! AFFICHAGE
-         if(rank==0) write(IOS_STDOUT,1001) 
+         if(rank==0) write(IOS_STDOUT,1001)
      &              iterNb, dSOLNRMP, errRel, ResNRMP, dSOLNRMINF
 
       enddo
@@ -2297,8 +2297,8 @@
         write(IOS_STDOUT,'(a)') '     DG SOLVER DONE'
         write(IOS_STDOUT,'(a)') '-------------------------'
         write(IOS_STDOUT,'(a)') '-------------------------'
-        write(IOS_STDOUT,1000)      
-        write(IOS_STDOUT,1001) 
+        write(IOS_STDOUT,1000)
+        write(IOS_STDOUT,1001)
      &              iterNb, dSOLNRMP, errRel, ResNRMP,dSOLNRMINF
         write(IOS_STDOUT,*)
         write(IOS_STDOUT,*)
@@ -2307,29 +2307,29 @@
 
       SOC = StatusOfConvergence
      &         (
-     &         NLS, SOLNRMP, dSOLNRMP, dSOLNRMINF, ResNRMP, 0.0d0,  
+     &         NLS, SOLNRMP, dSOLNRMP, dSOLNRMINF, ResNRMP, 0.0d0,
      &         iterNb, NLS%DGMaxIter
-     &         ) 
-      
+     &         )
+
       err = OK()
       return
-      end subroutine DGSOLVER     
+      end subroutine DGSOLVER
 !======================================================================!
 !                                                                      !
-!======================================================================! 
+!======================================================================!
       subroutine DGElRenumInit
      &           (
      &            MD, ED, DGindElCheck, DGElCheck, DGElRenum, err
      &           )
-      implicit none 
+      implicit none
 ! ARGUMENTS
       type(MeshData), intent(inout)             :: MD
       type(ElementData), intent(inout)          :: ED
       integer, dimension(:), intent(inout)      :: DGindElCheck
       logical, dimension(:), intent(inout)      :: DGElCheck
       integer, dimension(:), intent(inout)      :: DGElRenum
-      integer, intent(out)                      :: err 
-      
+      integer, intent(out)                      :: err
+
 ! VARIABLES
       integer, dimension(:),pointer             :: inflowTag
       integer                                   :: nbInflowTag
@@ -2357,9 +2357,9 @@
          return
       endif
       call getInflowTag(inflowTag, nbInflowTag, err)
-! INITIALISATION 
+! INITIALISATION
       call IZEROS(nbElement,DGelRenum)
-! ON TROUVE LES ELEMENTS QUI ONT LE TAG INFLOW 
+! ON TROUVE LES ELEMENTS QUI ONT LE TAG INFLOW
       k = 1
       do e = 1, nbElement
          DGElCheck(e) = .false.
@@ -2367,12 +2367,12 @@
             do i = 1, nbInflowTag
               if(
      &          (TagFace(e,j) == inflowTag(i)).and.(.not. DGElCheck(e))
-     &          )then 
+     &          )then
                 DGelRenum(k) = e
                 DGElCheck(e) = .true.
                 k = k+1
               endif
-            enddo  
+            enddo
          enddo
       enddo
 
@@ -2393,14 +2393,14 @@
      &           (
      &            MD, Element, DGindElCheck, DGElCheck, DGElRenum, err
      &           )
-      implicit none 
+      implicit none
 ! ARGUMENTS
       type(MeshData), intent(in)                :: MD
       integer, intent(in)                       :: Element
       integer, dimension(:), intent(inout)      :: DGindElCheck
       logical, dimension(:), intent(inout)      :: DGElCheck
       integer, dimension(:), intent(inout)      :: DGElRenum
-      integer, intent(out)                      :: err 
+      integer, intent(out)                      :: err
 
 ! VARIABLES
       integer                                   :: k
@@ -2437,14 +2437,14 @@
      &           (
      &            i, nbElement, DGindElCheck, DGElCheck, DGElRenum, err
      &           )
-      implicit none 
+      implicit none
 ! ARGUMENTS
       integer, intent(in)                       :: i
       integer, intent(in)                       :: nbElement
       integer, dimension(:), intent(inout)      :: DGindElCheck
       logical, dimension(:), intent(inout)      :: DGElCheck
       integer, dimension(:), intent(inout)      :: DGElRenum
-      integer, intent(out)                      :: err 
+      integer, intent(out)                      :: err
 
 ! VARIABLES
       integer                                   :: j
@@ -2452,12 +2452,12 @@
 
 
 ! VERIFICATION QU'IL Y A BEL ET BIEN UN ELEMENT QUI RECOIT DU INFLOW.
-! SI IL N Y EN A PAS (EX. ZONE DE RECIRCULATION), ON REPERE LES 
+! SI IL N Y EN A PAS (EX. ZONE DE RECIRCULATION), ON REPERE LES
 ! ELEMENTS NON PARCOURUS ET ON LES AJOUTE A LA LISTE.
       if(DGElRenum(i)==0)then
         j = i
         k = 1
-        do 
+        do
           if(.not. DGElCheck(k))then
             DGElRenum(j) = k
             DGElCheck(k) = .true.
@@ -2487,12 +2487,12 @@
      &           (
      &            DGindElCheck, DGElCheck, DGElRenum, err
      &           )
-      implicit none 
+      implicit none
 ! ARGUMENTS
       integer, dimension(:), intent(inout)      :: DGindElCheck
       logical, dimension(:), intent(inout)      :: DGElCheck
       integer, dimension(:), intent(inout)      :: DGElRenum
-      integer, intent(out)                      :: err 
+      integer, intent(out)                      :: err
 
 ! VARIABLES
       integer                                   :: j
@@ -2500,11 +2500,11 @@
       integer                                   :: nbElement
 
 
-! ON REINITIALISE LES TABLES SANS TOUCHER AU INFLOW TAG DU DEPART 
+! ON REINITIALISE LES TABLES SANS TOUCHER AU INFLOW TAG DU DEPART
       nbElement = DGindElCheck(1) + DGindElCheck(2)
-      DGindElCheck(2) = 0 
+      DGindElCheck(2) = 0
       do k = 1, nbElement
-        j = DGElRenum(k) 
+        j = DGElRenum(k)
         if(k<=DGindElCheck(1))then
           DGElCheck(j) = .true.
         else
@@ -2518,6 +2518,5 @@
       end subroutine DGElRenumReSet
 !======================================================================!
 !                                                                      !
-!======================================================================!  
-      end module NonLinSolverMod   
-     
+!======================================================================!
+      end module NonLinSolverMod
